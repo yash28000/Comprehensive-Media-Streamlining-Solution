@@ -1,42 +1,88 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 📽️ CDN Architecture - Media Transcoding Pipeline on AWS
 
-## Getting Started
+## 🔧 Architecture Overview
+<img width="1202" alt="Screenshot 2024-09-07 at 11 32 49 PM" src="https://github.com/user-attachments/assets/c157c848-6dd5-437e-a23d-9b668bd33a88">
 
-First, run the development server:
+---
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## 🧩 Components
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- **Upload Bucket (Amazon S3)**  
+  Stores the user-uploaded raw video files.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **SQS (Simple Queue Service)**  
+  Captures upload events and sends messages for further processing.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- **AWS Lambda (Node.js)**  
+  Listens to the SQS queue and triggers ECS tasks automatically.
 
-## Learn More
+- **ECS (Elastic Container Service)**  
+  Runs Docker containers for video transcoding using FFmpeg.
 
-To learn more about Next.js, take a look at the following resources:
+- **Docker (Ubuntu + FFmpeg)**  
+  The container processes media files into desired formats/resolutions.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **Output Bucket (Amazon S3)**  
+  Stores the transcoded media files for delivery or download.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+---
 
-## Deploy on Vercel
+## 🚀 Use Case
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- Automatic media file transcoding
+- Scalable media pipeline for video hosting platforms
+- Integration with CDN for fast video delivery
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+---
 
+## 🛠️ Technologies Used
 
-## 📄 Project Report
+- AWS S3 (Upload & Output)
+- AWS SQS (Messaging)
+- AWS Lambda (Event Trigger)
+- AWS ECS (Task Orchestration)
+- Docker (FFmpeg-based Transcoder)
+- FFmpeg (Media conversion and processing)
 
-You can view the full technical report of this project here:  
-👉 [📄 View Full Project Documentation (PDF)](https://github.com/yash28000/Comprehensive-Media-Streamlining-Solution/raw/main/Media%20report1-4-30.pdf)
+---
+
+## ⚙️ How It Works
+
+1. A user uploads a video file to the **Upload S3 Bucket**.
+2. This event sends a message to the **SQS Queue**.
+3. **AWS Lambda** listens for messages and triggers an **ECS Task**.
+4. **ECS** runs a **Docker container** with FFmpeg on Ubuntu to transcode the video.
+5. The processed output is stored in the **Output S3 Bucket**.
+
+---
+
+## 📦 Getting Started
+
+### Prerequisites
+
+- AWS account (S3, SQS, Lambda, ECS access)
+- AWS CLI configured
+- Docker installed locally
+- Node.js (for Lambda)
+
+### Steps
+
+1. Create 2 S3 Buckets:  
+   - `upload-bucket`  
+   - `output-bucket`
+
+2. Set up an SQS Queue and configure your upload bucket to send notifications to it.
+
+3. Deploy a Lambda function in Node.js that:
+   - Listens to the SQS Queue
+   - Triggers ECS Task with media file details
+
+4. Create an ECS Task Definition with:
+   - Docker container (FFmpeg + Ubuntu)
+   - Auto pull from ECR or public image repo
+
+5. Test the pipeline:
+   - Upload a video to the upload bucket
+   - Monitor ECS and check the output in the output bucket
+
+---
